@@ -442,6 +442,26 @@ function SecData() {
 const ROLES_LIST = ["admin", "coordinator", "doctor", "finance", "viewer"];
 const INVITE_BASE = "https://portal.carebridgeinternational.ca/join";
 
+// ── EmailJS config — fill in your 3 values from emailjs.com ──
+const EJS_SERVICE  = "YOUR_SERVICE_ID";   // e.g. service_abc1234
+const EJS_TEMPLATE = "YOUR_TEMPLATE_ID";  // e.g. template_xyz5678
+const EJS_KEY      = "YOUR_PUBLIC_KEY";   // e.g. aBcDeFgHiJkLmNop
+
+async function _sendInviteEmail(user, inviteLink) {
+  if (!window.emailjs) return;
+  if (EJS_SERVICE.startsWith("YOUR_") || EJS_TEMPLATE.startsWith("YOUR_") || EJS_KEY.startsWith("YOUR_")) return;
+  try {
+    await window.emailjs.send(EJS_SERVICE, EJS_TEMPLATE, {
+      to_email:    user.email,
+      to_name:     user.name,
+      invite_link: inviteLink,
+      role:        user.role ? (user.role.charAt(0).toUpperCase() + user.role.slice(1)) : "Staff",
+    }, EJS_KEY);
+  } catch(e) {
+    console.warn("EmailJS send failed:", e);
+  }
+}
+
 function _genToken() {
   var arr = new Uint8Array(32);
   crypto.getRandomValues(arr);
@@ -512,7 +532,9 @@ function StaffAccounts() {
           if (error) { setErr(error.message); setSaving(false); return; }
           await load();
           setModal(null);
-          setInviteLink(INVITE_BASE + "?token=" + tok);
+          var link = INVITE_BASE + "?token=" + tok;
+          setInviteLink(link);
+          if (form.email && form.email.trim()) await _sendInviteEmail({ name: form.name.trim(), email: form.email.trim(), role: form.role }, link);
         } else {
           if (!form.password.trim()) {
             setErr("Password is required when not using an invite link."); setSaving(false); return;
@@ -555,7 +577,10 @@ function StaffAccounts() {
     setResendingId(null);
     if (error) { window.cbToast && window.cbToast("Failed to regenerate link", { icon: "alert-triangle" }); return; }
     await load();
-    setInviteLink(INVITE_BASE + "?token=" + tok);
+    var link = INVITE_BASE + "?token=" + tok;
+    setInviteLink(link);
+    if (u.email) await _sendInviteEmail(u, link);
+    if (u.email) window.cbToast && window.cbToast("Invite sent to " + u.email, { icon: "send" });
   };
 
   const toggleActive = async (u) => {
