@@ -590,10 +590,10 @@ function StaffAccounts() {
       {modal ? <UserModal user={modal === "create" ? null : modal} saving={saving} err={err}
         onSave={saveUser} onClose={() => { setModal(null); setErr(""); }} /> : null}
 
-      {/* Invite link dialog */}
-      {inviteLink ? (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-          <div style={{ background: "var(--surface)", borderRadius: "var(--radius-xl)", padding: 32, width: "100%", maxWidth: 520, boxShadow: "var(--shadow-lg)" }}>
+      {/* Invite link dialog — rendered at document.body via portal so it covers everything */}
+      {inviteLink ? ReactDOM.createPortal(
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.82)", zIndex: 99999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+          <div style={{ background: "var(--surface)", borderRadius: "var(--radius-xl)", padding: 32, width: "100%", maxWidth: 520, boxShadow: "0 24px 64px rgba(0,0,0,0.5)" }}>
             <div className="cb-between" style={{ marginBottom: 18 }}>
               <div className="cb-row" style={{ gap: 12 }}>
                 <div className="cb-chip" style={{ width: 42, height: 42 }}><Icon name="send" size={20} /></div>
@@ -623,7 +623,8 @@ function StaffAccounts() {
               <button className="cb-btn-ghost" data-real onClick={() => setInviteLink("")}>Done</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
 
       {delTarget ? (
