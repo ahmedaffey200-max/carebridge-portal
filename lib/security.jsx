@@ -456,6 +456,7 @@ function StaffAccounts() {
   const [err, setErr] = useStateS("");
   const [saving, setSaving] = useStateS(false);
   const [inviteLink, setInviteLink] = useStateS(""); // shown after invite creation
+  const [resendingId, setResendingId] = useStateS(null); // tracks which row is regenerating
 
   const load = async () => {
     const sb = _getSB();
@@ -544,11 +545,14 @@ function StaffAccounts() {
   };
 
   const resendInvite = async (u) => {
+    if (resendingId) return; // already in progress
     const sb = _getSB();
     if (!sb) { window.cbToast && window.cbToast("Supabase not ready", { icon: "alert-triangle" }); return; }
+    setResendingId(u.id);
     var tok = _genToken();
     var exp = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const { error } = await sb.from("portal_users").update({ invite_token: tok, invite_expires_at: exp, active: false }).eq("id", u.id);
+    setResendingId(null);
     if (error) { window.cbToast && window.cbToast("Failed to regenerate link", { icon: "alert-triangle" }); return; }
     await load();
     setInviteLink(INVITE_BASE + "?token=" + tok);
@@ -682,8 +686,11 @@ function StaffAccounts() {
                     <div className="cb-row cb-rowactions" style={{ gap: 4, justifyContent: "flex-end" }}
                          onClick={(e) => e.stopPropagation()}>
                       {isPending(u) ? (
-                        <button className="cb-rowbtn" data-real title="Resend invite link" onClick={() => resendInvite(u)}>
-                          <Icon name="send" size={15} />
+                        <button className="cb-rowbtn" data-real title="Resend invite link"
+                          disabled={resendingId === u.id}
+                          onClick={() => resendInvite(u)}
+                          style={{ opacity: resendingId === u.id ? 0.5 : 1 }}>
+                          <Icon name={resendingId === u.id ? "loader" : "send"} size={15} />
                         </button>
                       ) : null}
                       <button className="cb-rowbtn" data-real title="Edit" onClick={() => { setErr(""); setModal(u); }}>
