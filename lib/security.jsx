@@ -545,10 +545,11 @@ function StaffAccounts() {
 
   const resendInvite = async (u) => {
     const sb = _getSB();
-    if (!sb) return;
+    if (!sb) { window.cbToast && window.cbToast("Supabase not ready", { icon: "alert-triangle" }); return; }
     var tok = _genToken();
     var exp = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    await sb.from("portal_users").update({ invite_token: tok, invite_expires_at: exp, active: false }).eq("id", u.id);
+    const { error } = await sb.from("portal_users").update({ invite_token: tok, invite_expires_at: exp, active: false }).eq("id", u.id);
+    if (error) { window.cbToast && window.cbToast("Failed to regenerate link", { icon: "alert-triangle" }); return; }
     await load();
     setInviteLink(INVITE_BASE + "?token=" + tok);
   };
@@ -591,7 +592,7 @@ function StaffAccounts() {
 
       {/* Invite link dialog */}
       {inviteLink ? (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 900, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
           <div style={{ background: "var(--surface)", borderRadius: "var(--radius-xl)", padding: 32, width: "100%", maxWidth: 520, boxShadow: "var(--shadow-lg)" }}>
             <div className="cb-between" style={{ marginBottom: 18 }}>
               <div className="cb-row" style={{ gap: 12 }}>
